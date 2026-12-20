@@ -1,4 +1,5 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
+import Landing from './pages/Landing';
 
 function RouteStub({ title }: { title: string }) {
   return (
@@ -11,7 +12,7 @@ function RouteStub({ title }: { title: string }) {
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<RouteStub title="صدارة SEO" />} />
+      <Route path="/" element={<Landing />} />
       <Route path="/pricing" element={<RouteStub title="الخطط والأسعار" />} />
       <Route path="/login" element={<RouteStub title="تسجيل الدخول" />} />
       <Route path="/signup" element={<RouteStub title="إنشاء حساب" />} />
