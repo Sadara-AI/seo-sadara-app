@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import Shell, { Protected } from './components/Shell';
 import Admin from './pages/Admin';
+import Audit from './pages/Audit';
 import Auth from './pages/Auth';
 import Landing from './pages/Landing';
 
@@ -72,6 +73,7 @@ export default function App() {
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/pricing" element={<RouteStub title="الخطط والأسعار" />} />
+      <Route path="/audit" element={<Audit />} />
       <Route path="/login" element={<Auth mode="login" />} />
       <Route path="/signup" element={<Auth mode="signup" />} />
       <Route path="/forgot" element={<Auth mode="forgot" />} />
