@@ -4,6 +4,7 @@ import Admin from './pages/Admin';
 import Audit from './pages/Audit';
 import Auth from './pages/Auth';
 import Landing from './pages/Landing';
+import Sites from './pages/Sites';
 
 function RouteStub({ title }: { title: string }) {
   return (
@@ -77,6 +78,14 @@ export default function App() {
       <Route path="/login" element={<Auth mode="login" />} />
       <Route path="/signup" element={<Auth mode="signup" />} />
       <Route path="/forgot" element={<Auth mode="forgot" />} />
+      <Route
+        path="/app/sites"
+        element={
+          <Protected>
+            <Sites />
+          </Protected>
+        }
+      />
       <Route
         path="/app/*"
         element={
