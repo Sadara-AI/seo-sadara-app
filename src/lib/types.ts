@@ -4,171 +4,171 @@ export type PlanCode = 'starter' | 'pro' | 'business';
 export type ProviderMode = 'mock' | 'supabase';
 
 export type Profile = {
- id: string;
- email: string;
- name: string;
- role: UserRole;
- planCode: PlanCode;
- credits: number;
- status: UserStatus;
- createdAt: string;
- lastSeenAt: string | null;
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  planCode: PlanCode;
+  credits: number;
+  status: UserStatus;
+  createdAt: string;
+  lastSeenAt: string | null;
 };
 
 export type ProfileUpdate = {
- name?: string;
+  name?: string;
 };
 
 export type SessionUser = {
- id: string;
- email: string;
- name: string;
- role: UserRole;
- planCode: PlanCode;
- credits: number;
- emailConfirmed: boolean;
- createdAt: string;
+  id: string;
+  email: string;
+  name: string;
+  role: UserRole;
+  planCode: PlanCode;
+  credits: number;
+  emailConfirmed: boolean;
+  createdAt: string;
 };
 
 export type Session = {
- user: SessionUser;
- accessToken: string;
- expiresAt: string;
+  user: SessionUser;
+  accessToken: string;
+  expiresAt: string;
 };
 
 export type Auth = {
- signUp(input: { name: string; email: string; password: string }): Promise;
- signIn(input: { email: string; password: string }): Promise;
- signOut(): Promise;
- resetPassword(email: string): Promise;
- session(): Promise;
- getSession(): Promise;
- onChange(cb: (s: Session | null) => void): () => void;
+  signUp(input: { name: string; email: string; password: string }): Promise<Session>;
+  signIn(input: { email: string; password: string }): Promise<Session>;
+  signOut(): Promise<void>;
+  resetPassword(email: string): Promise<void>;
+  session(): Promise<Session | null>;
+  getSession(): Promise<Session | null>;
+  onChange(cb: (s: Session | null) => void): () => void;
 };
 
 export type AuthErrorCode =
- | 'invalid_input'
- | 'invalid_credentials'
- | 'email_exists'
- | 'email_not_confirmed'
- | 'rate_limited'
- | 'network_error'
- | 'storage_unavailable'
- | 'unauthorized'
- | 'forbidden'
- | 'unknown';
+  | 'invalid_input'
+  | 'invalid_credentials'
+  | 'email_exists'
+  | 'email_not_confirmed'
+  | 'rate_limited'
+  | 'network_error'
+  | 'storage_unavailable'
+  | 'unauthorized'
+  | 'forbidden'
+  | 'unknown';
 
 export class AuthError extends Error {
- readonly code: AuthErrorCode;
+  readonly code: AuthErrorCode;
 
- constructor(code: AuthErrorCode, message: string) {
- super(message);
- this.name = 'AuthError';
- this.code = code;
- }
+  constructor(code: AuthErrorCode, message: string) {
+    super(message);
+    this.name = 'AuthError';
+    this.code = code;
+  }
 }
 
 export const TRIAL_CREDITS = 20;
 export const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 export type UseSessionResult = {
- session: Session | null;
- user: SessionUser | null;
- loading: boolean;
+  session: Session | null;
+  user: SessionUser | null;
+  loading: boolean;
 };
 
 export type Site = {
- id: string;
- url: string;
- domain: string;
- productName: string;
- description: string;
- competitors: string[];
- audience: string;
- createdAt: string;
+  id: string;
+  url: string;
+  domain: string;
+  productName: string;
+  description: string;
+  competitors: string[];
+  audience: string;
+  createdAt: string;
 };
 
 export type NewSite = {
- url: string;
- productName: string;
- description?: string;
- competitors?: string[];
- audience?: string;
+  url: string;
+  productName: string;
+  description?: string;
+  competitors?: string[];
+  audience?: string;
 };
 
-export type SiteUpdate = Partial;
+export type SiteUpdate = Partial<NewSite>;
 
 export type AnalysisStatus = 'healthy' | 'needs_review' | 'critical' | 'failed';
 
 export type AnalysisIssue = {
- level: 'critical' | 'warning' | 'info';
- message: string;
- fix: string;
+  level: 'critical' | 'warning' | 'info';
+  message: string;
+  fix: string;
 };
 
 export type AnalysisMetrics = {
- titleLength?: number;
- wordCount?: number;
- internalLinks?: number;
- hasRobots?: boolean;
- hasSitemap?: boolean;
- hasLlms?: boolean;
- hasSchema?: boolean;
+  titleLength?: number;
+  wordCount?: number;
+  internalLinks?: number;
+  hasRobots?: boolean;
+  hasSitemap?: boolean;
+  hasLlms?: boolean;
+  hasSchema?: boolean;
 };
 
 export type Analysis = {
- id: string;
- siteId: string;
- fetchedAt: string;
- score: number | null;
- status: AnalysisStatus;
- metrics: AnalysisMetrics;
- issues: AnalysisIssue[];
- error?: string;
+  id: string;
+  siteId: string;
+  fetchedAt: string;
+  score: number | null;
+  status: AnalysisStatus;
+  metrics: AnalysisMetrics;
+  issues: AnalysisIssue[];
+  error?: string;
 };
 
 export type NewAnalysis = {
- siteId: string;
- fetchedAt?: string;
- score: number | null;
- status?: AnalysisStatus;
- metrics?: AnalysisMetrics;
- issues?: AnalysisIssue[];
- error?: string;
+  siteId: string;
+  fetchedAt?: string;
+  score: number | null;
+  status?: AnalysisStatus;
+  metrics?: AnalysisMetrics;
+  issues?: AnalysisIssue[];
+  error?: string;
 };
 
 export type AnalysisUpdate = {
- fetchedAt?: string;
- score?: number | null;
- status?: AnalysisStatus;
- metrics?: AnalysisMetrics;
- issues?: AnalysisIssue[];
- error?: string;
+  fetchedAt?: string;
+  score?: number | null;
+  status?: AnalysisStatus;
+  metrics?: AnalysisMetrics;
+  issues?: AnalysisIssue[];
+  error?: string;
 };
 
 export type Data = {
- me(): Promise;
- profile: {
- get(): Promise;
- update(input: ProfileUpdate): Promise;
- };
- sites: {
- list(): Promise<Site[]>;
- get(id: string): Promise;
- create(input: NewSite): Promise;
- update(id: string, input: SiteUpdate): Promise;
- remove(id: string): Promise;
- };
- analyses: {
- list(siteId: string): Promise<Analysis[]>;
- get(id: string): Promise;
- latest(siteId: string): Promise;
- create(input: NewAnalysis): Promise;
- update(id: string, input: AnalysisUpdate): Promise;
- remove(id: string): Promise;
- run(siteId: string): Promise;
- };
- plans: {
+  me(): Promise<Profile>;
+  profile: {
+    get(): Promise<Profile>;
+    update(input: ProfileUpdate): Promise<Profile>;
+  };
+  sites: {
+    list(): Promise<Site[]>;
+    get(id: string): Promise<Site>;
+    create(input: NewSite): Promise<Site>;
+    update(id: string, input: SiteUpdate): Promise<Site>;
+    remove(id: string): Promise<void>;
+  };
+  analyses: {
+    list(siteId: string): Promise<Analysis[]>;
+    get(id: string): Promise<Analysis>;
+    latest(siteId: string): Promise<Analysis | null>;
+    create(input: NewAnalysis): Promise<Analysis>;
+    update(id: string, input: AnalysisUpdate): Promise<Analysis>;
+    remove(id: string): Promise<void>;
+    run(siteId: string): Promise<Analysis>;
+  };
+  plans: {
  list(siteId: string): Promise<Plan[]>;
  create(siteId: string, brief: string): Promise<Plan>;
  pages(planId: string): Promise<PlanPage[]>;
@@ -186,57 +186,56 @@ export type Data = {
  list(): Promise<LedgerEntry[]>;
  };
  admin: {
- users(): Promise<Profile[]>;
- };
+    users(): Promise<Profile[]>;
+  };
 };
 
 export type ProviderBundle = {
- mode: ProviderMode;
- auth: Auth;
- data: Data;
+  mode: ProviderMode;
+  auth: Auth;
+  data: Data;
 };
 
 export function normalizeEmail(email: string): string {
- return email.trim().toLowerCase();
+  return email.trim().toLowerCase();
 }
 
 export function normalizeSiteUrl(rawUrl: string): string {
- const trimmed = rawUrl.trim();
- if (!trimmed) return '';
- return /^https?:\/\//i.test(trimmed) ? trimmed : \`https://${trimmed}\`;
+  const trimmed = rawUrl.trim();
+  if (!trimmed) return '';
+  return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
 }
 
 export function extractDomain(rawUrl: string): string {
- const withScheme = normalizeSiteUrl(rawUrl);
- try {
- return new URL(withScheme).hostname.toLowerCase();
- } catch {
- return rawUrl.trim().toLowerCase();
- }
+  const withScheme = normalizeSiteUrl(rawUrl);
+  try {
+    return new URL(withScheme).hostname.toLowerCase();
+  } catch {
+    return rawUrl.trim().toLowerCase();
+  }
 }
 
 export function deriveAnalysisStatus(score: number | null): AnalysisStatus {
- if (score === null) return 'failed';
- if (score >= 80) return 'healthy';
- if (score >= 50) return 'needs_review';
- return 'critical';
+  if (score === null) return 'failed';
+  if (score >= 80) return 'healthy';
+  if (score >= 50) return 'needs_review';
+  return 'critical';
 }
 
 export function normalizePlanCode(value: unknown): PlanCode {
- if (value === 'pro' || value === 'business' || value === 'starter') {
- return value;
- }
- return 'starter';
+  if (value === 'pro' || value === 'business' || value === 'starter') {
+    return value;
+  }
+  return 'starter';
 }
 
 export function normalizeUserRole(value: unknown): UserRole {
- return value === 'admin' ? 'admin' : 'user';
+  return value === 'admin' ? 'admin' : 'user';
 }
 
 export function normalizeUserStatus(value: unknown): UserStatus {
- return value === 'suspended' ? 'suspended' : 'active';
+  return value === 'suspended' ? 'suspended' : 'active';
 }
-
 
 export type PlanStatus = 'draft' | 'active' | 'archived';
 export type PageType = 'comparison' | 'alternatives' | 'use_case' | 'integration' | 'pricing' | 'guide';
