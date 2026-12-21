@@ -27,6 +27,7 @@ import {
   type SessionUser,
   type Site,
 } from './types';
+import { createPlanData } from './plans-supabase';
 
 type ProfileRow = {
   id: string;
@@ -787,6 +788,8 @@ export function createSupabaseProvider(
         });
       },
     },
+
+    ...createPlanData(client, requireAuthUser),
 
     admin: {
       async users() {

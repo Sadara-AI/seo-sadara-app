@@ -13,6 +13,10 @@ import {
   type AnalysisIssue,
   type Auth,
   type Data,
+  type Draft,
+  type LedgerEntry,
+  type Plan,
+  type PlanPage,
   type Profile,
   type ProviderBundle,
   type Session,
@@ -598,6 +602,14 @@ export function createMockProvider(): ProviderBundle {
 
   let sites: Site[] = INITIAL_MOCK_SITES.map(cloneSite);
   let analyses: Analysis[] = INITIAL_MOCK_ANALYSES.map(cloneAnalysis);
+  let plans: Plan[] = [];
+  let planPages: PlanPage[] = [];
+  let drafts: Draft[] = [];
+  const ledgerEntries: LedgerEntry[] = [];
+  const newId = () =>
+    typeof crypto !== 'undefined' && 'randomUUID' in crypto
+      ? crypto.randomUUID()
+      : `id-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
   const data: Data = {
     async me() {
@@ -845,6 +857,93 @@ export function createMockProvider(): ProviderBundle {
 
         analyses = [nextAnalysis, ...analyses];
         return cloneAnalysis(nextAnalysis);
+      },
+    },
+
+
+    plans: {
+      async list(siteId) {
+        return plans.filter((plan) => plan.siteId === siteId);
+      },
+      async create(siteId, brief) {
+        const now = new Date().toISOString();
+        const plan: Plan = { id: newId(), siteId, status: 'draft', brief, createdAt: now, updatedAt: now };
+        plans = [plan, ...plans];
+        return plan;
+      },
+      async pages(planId) {
+        return planPages.filter((page) => page.planId === planId).sort((a, b) => a.position - b.position);
+      },
+      async addPages(planId, siteId, pages) {
+        const start = planPages.filter((page) => page.planId === planId).length;
+        const created = pages.map((page, index) => ({
+          id: newId(),
+          planId,
+          siteId,
+          position: start + index,
+          keyword: page.keyword,
+          pageType: page.pageType,
+          intent: page.intent,
+          priority: page.priority,
+          reason: page.reason,
+          status: 'planned' as const,
+          createdAt: new Date().toISOString(),
+        }));
+        planPages = [...planPages, ...created];
+        return created;
+      },
+      async updatePage(id, patch) {
+        const page = planPages.find((item) => item.id === id);
+        if (!page) throw new AuthError('invalid_input', 'الصفحة غير موجودة.');
+        Object.assign(page, patch);
+        return page;
+      },
+    },
+
+    drafts: {
+      async list(siteId) {
+        return siteId ? drafts.filter((draft) => draft.siteId === siteId) : [...drafts];
+      },
+      async create(input) {
+        const now = new Date().toISOString();
+        const draft: Draft = {
+          id: newId(),
+          siteId: input.siteId,
+          planPageId: input.planPageId ?? null,
+          title: input.title,
+          slug: input.slug,
+          h1: input.h1,
+          bodyMd: input.bodyMd,
+          faq: input.faq ?? [],
+          jsonld: input.jsonld ?? {},
+          status: 'pending',
+          createdAt: now,
+          updatedAt: now,
+        };
+        drafts = [draft, ...drafts];
+        return draft;
+      },
+      async update(id, patch) {
+        const draft = drafts.find((item) => item.id === id);
+        if (!draft) throw new AuthError('invalid_input', 'المسودة غير موجودة.');
+        Object.assign(draft, patch, { updatedAt: new Date().toISOString() });
+        return draft;
+      },
+      async decide(id, decision) {
+        const draft = drafts.find((item) => item.id === id);
+        if (!draft) throw new AuthError('invalid_input', 'المسودة غير موجودة.');
+        draft.status = decision;
+        draft.updatedAt = new Date().toISOString();
+        return draft;
+      },
+      async remove(id) {
+        drafts = drafts.filter((draft) => draft.id !== id);
+      },
+    },
+
+    ledger: {
+      async list() {
+        return [...ledgerEntries];
       },
     },
 
