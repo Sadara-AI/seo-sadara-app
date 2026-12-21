@@ -3,16 +3,11 @@ import Shell, { Protected } from './components/Shell';
 import Admin from './pages/Admin';
 import Audit from './pages/Audit';
 import Auth from './pages/Auth';
+import Growth from './pages/Growth';
 import Landing from './pages/Landing';
+import Plans from './pages/Plans';
+import Pricing from './pages/Pricing';
 import Sites from './pages/Sites';
-
-function RouteStub({ title }: { title: string }) {
-  return (
-    <main className="placeholder-page">
-      <h1>{title}</h1>
-    </main>
-  );
-}
 
 const APP_SECTIONS: Record<string, { title: string; desc: string }> = {
   '/app': {
@@ -73,7 +68,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/" element={<Landing />} />
-      <Route path="/pricing" element={<RouteStub title="الخطط والأسعار" />} />
+      <Route path="/pricing" element={<Pricing />} />
       <Route path="/audit" element={<Audit />} />
       <Route path="/login" element={<Auth mode="login" />} />
       <Route path="/signup" element={<Auth mode="signup" />} />
@@ -83,6 +78,22 @@ export default function App() {
         element={
           <Protected>
             <Sites />
+          </Protected>
+        }
+      />
+      <Route
+        path="/app/plans"
+        element={
+          <Protected>
+            <Plans />
+          </Protected>
+        }
+      />
+      <Route
+        path="/app/growth"
+        element={
+          <Protected>
+            <Growth />
           </Protected>
         }
       />

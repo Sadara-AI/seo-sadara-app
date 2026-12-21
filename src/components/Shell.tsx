@@ -100,25 +100,7 @@ function IconPlan() {
   );
 }
 
-function IconDrafts() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M14 3H7A2 2 0 0 0 5 5V19A2 2 0 0 0 7 21H17A2 2 0 0 0 19 19V8Z" />
-      <path d="M14 3V8H19" />
-      <path d="M9 13H15" />
-      <path d="M9 17H13" />
-    </svg>
-  );
-}
 
-function IconApprovals() {
-  return (
-    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <circle cx="12" cy="12" r="9" />
-      <path d="M8.5 12.2L10.8 14.5L15.8 9.5" />
-    </svg>
-  );
-}
 
 function IconCredits() {
   return (
@@ -257,9 +239,8 @@ export const APP_NAV_ITEMS: ShellNavItem[] = [
   { to: '/app', label: 'نظرة عامة', end: true, icon: <IconHome /> },
   { to: '/audit', label: 'فحص الموقع', icon: <IconAudit /> },
   { to: '/app/sites', label: 'المواقع', icon: <IconGlobe /> },
-  { to: '/app/plan', label: 'الخطة', icon: <IconPlan /> },
-  { to: '/app/drafts', label: 'المسودات', icon: <IconDrafts /> },
-  { to: '/app/approvals', label: 'الموافقات', icon: <IconApprovals /> },
+  { to: '/app/plans', label: 'الخطط والمسودات', icon: <IconPlan /> },
+  { to: '/app/growth', label: 'مركز النمو', icon: <IconUsage /> },
   { to: '/app/billing', label: 'الرصيد', icon: <IconCredits /> },
   { to: '/app/settings', label: 'الإعدادات', icon: <IconSettings /> },
 ];
