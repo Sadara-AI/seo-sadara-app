@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import Shell from '../components/Shell';
 import { data, type Analysis, type AnalysisStatus, type Site } from '../lib/provider';
@@ -240,6 +240,48 @@ export default function Sites() {
   const [statusFilter, setStatusFilter] = useState<'all' | SiteRowStatus>('all');
   const [runningId, setRunningId] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [addOpen, setAddOpen] = useState(false);
+  const [newUrl, setNewUrl] = useState('');
+  const [newName, setNewName] = useState('');
+  const [newDesc, setNewDesc] = useState('');
+  const [newAudience, setNewAudience] = useState('');
+  const [newCompetitors, setNewCompetitors] = useState('');
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState('');
+
+  async function handleCreateSite(event: FormEvent) {
+    event.preventDefault();
+    if (!newUrl.trim() || !newName.trim()) {
+      setCreateError('أدخل رابط الموقع واسم المنتج.');
+      return;
+    }
+    setCreating(true);
+    setCreateError('');
+    try {
+      const created = await data.sites.create({
+        url: newUrl.trim(),
+        productName: newName.trim(),
+        description: newDesc.trim(),
+        audience: newAudience.trim(),
+        competitors: newCompetitors
+          .split(',')
+          .map((c) => c.trim())
+          .filter(Boolean),
+      });
+      setRows((prev) => [{ site: created, analysis: null, status: 'pending' }, ...prev]);
+      setNewUrl('');
+      setNewName('');
+      setNewDesc('');
+      setNewAudience('');
+      setNewCompetitors('');
+      setAddOpen(false);
+      setToast(`تم إضافة موقع «${created.productName}». اضغط على اسمه لفتح التحليل والخطة.`);
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : 'تعذر إضافة الموقع.');
+    } finally {
+      setCreating(false);
+    }
+  }
 
   const loadSites = useCallback(async () => {
     setLoading(true);
@@ -343,10 +385,19 @@ export default function Sites() {
               <strong>لسه ما اتقاسش</strong>.
             </p>
           </div>
-          <Link to="/audit" className="btn btn-primary sites-new-btn">
-            <IconPlus />
-            <span>فحص موقع جديد</span>
-          </Link>
+          <div className="gx-actions">
+            <button
+              type="button"
+              className="btn btn-primary sites-new-btn"
+              onClick={() => setAddOpen(true)}
+            >
+              <IconPlus />
+              <span>ضيف موقع</span>
+            </button>
+            <Link to="/audit" className="btn btn-ghost">
+              فحص موقع مباشر
+            </Link>
+          </div>
         </header>
 
         <div className="sites-notice" role="note">
@@ -515,7 +566,9 @@ export default function Sites() {
                           <tr key={row.site.id}>
                             <td className="sites-cell-site">
                               <div className="cell-stack">
-                                <strong className="sites-site-name">{row.site.productName}</strong>
+                                <Link to={`/app/sites/${row.site.id}`} className="s10-site-link">
+                                  <strong className="sites-site-name">{row.site.productName}</strong>
+                                </Link>
                                 <span className="cell-sub cell-mono sites-domain" dir="ltr">
                                   {row.site.domain}
                                 </span>
@@ -569,7 +622,9 @@ export default function Sites() {
                     <li key={row.site.id} className="site-card">
                       <div className="site-card-top">
                         <div className="site-card-identity">
-                          <h3 className="site-card-name">{row.site.productName}</h3>
+                          <Link to={`/app/sites/${row.site.id}`} className="s10-site-link">
+                            <h3 className="site-card-name">{row.site.productName}</h3>
+                          </Link>
                           <span className="cell-mono site-card-domain" dir="ltr">
                             {row.site.domain}
                           </span>
@@ -621,6 +676,89 @@ export default function Sites() {
           )}
         </section>
       </div>
+
+      {addOpen ? (
+        <div
+          className="s10-modal-backdrop"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-site-title"
+          onClick={() => setAddOpen(false)}
+        >
+          <div className="s10-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="panel-card-head">
+              <h2 id="add-site-title">ضيف موقع جديد</h2>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setAddOpen(false)}
+                aria-label="إغلاق"
+              >
+                <IconClose />
+              </button>
+            </div>
+            <p className="gx-muted">
+              أدخل رابط موقعك وتفاصيل المنتج والمنافسين عشان تولّد خطة صفحات بنية شراء ومسودات عربية مخصصة له.
+            </p>
+            {createError ? <p className="gx-alert gx-alert-error" role="alert">{createError}</p> : null}
+            <form className="s10-stack" onSubmit={(e) => void handleCreateSite(e)}>
+              <label className="gx-field">
+                <span>رابط الموقع (URL) *</span>
+                <input
+                  value={newUrl}
+                  onChange={(e) => setNewUrl(e.target.value)}
+                  placeholder="https://example.com"
+                  dir="ltr"
+                  required
+                />
+              </label>
+              <label className="gx-field">
+                <span>اسم المنتج / الموقع *</span>
+                <input
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="مثال: متجر نور للعطور"
+                  required
+                />
+              </label>
+              <label className="gx-field">
+                <span>وصف مختصر للمنتج</span>
+                <textarea
+                  className="s10-textarea"
+                  rows={2}
+                  value={newDesc}
+                  onChange={(e) => setNewDesc(e.target.value)}
+                  placeholder="ماذا يقدم موقعك ولمن؟"
+                />
+              </label>
+              <label className="gx-field">
+                <span>الجمهور المستهدف</span>
+                <input
+                  value={newAudience}
+                  onChange={(e) => setNewAudience(e.target.value)}
+                  placeholder="مثال: تجار الملابس على سلة"
+                />
+              </label>
+              <label className="gx-field">
+                <span>المنافسون (افصل بفاصلة)</span>
+                <input
+                  value={newCompetitors}
+                  onChange={(e) => setNewCompetitors(e.target.value)}
+                  placeholder="منافس 1, منافس 2"
+                />
+              </label>
+              <div className="gx-actions">
+                <button type="submit" className="btn btn-primary" disabled={creating}>
+                  {creating ? 'جارٍ الإضافة...' : 'حفظ الموقع'}
+                </button>
+                <button type="button" className="btn btn-ghost" onClick={() => setAddOpen(false)}>
+                  إلغاء
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      ) : null}
     </Shell>
   );
 }

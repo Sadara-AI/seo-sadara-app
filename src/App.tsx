@@ -1,68 +1,19 @@
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import Shell, { Protected } from './components/Shell';
+import { Navigate, Route, Routes } from 'react-router-dom';
+import { Protected } from './components/Shell';
 import Admin from './pages/Admin';
 import Audit from './pages/Audit';
 import Auth from './pages/Auth';
+import Billing from './pages/Billing';
+import DraftsHub from './pages/DraftsHub';
 import Growth from './pages/Growth';
 import Landing from './pages/Landing';
+import Overview from './pages/Overview';
 import Plans from './pages/Plans';
 import Pricing from './pages/Pricing';
+import Settings from './pages/Settings';
+import SiteDetail from './pages/SiteDetail';
 import Sites from './pages/Sites';
-
-const APP_SECTIONS: Record<string, { title: string; desc: string }> = {
-  '/app': {
-    title: 'نظرة عامة',
-    desc: 'ملخص مواقعك وآخر درجة تحليل والمهام المفتوحة وأحدث النشاط. ترتيب جوجل والظهور الذكي: لسه ما اتقاسش.',
-  },
-  '/app/sites': {
-    title: 'المواقع',
-    desc: 'أضف موقعك وتفاصيل المنتج والمنافسين والجمهور لبدء التحليل وبناء خطة الصفحات.',
-  },
-  '/app/plan': {
-    title: 'الخطة',
-    desc: 'خطة الصفحات ذات نية الشراء: المقارنات، البدائل، حالات الاستخدام، التكاملات، والأسئلة الشائعة.',
-  },
-  '/app/drafts': {
-    title: 'المسودات',
-    desc: 'مسودات عربية منظّمة بعناوين H1/H2 وجداول مقارنة وعلامات [أكّد هنا ...] بدلاً من الأرقام المختلقة.',
-  },
-  '/app/approvals': {
-    title: 'الموافقات',
-    desc: 'كل مسودة تبقى قيد الانتظار حتى توافق عليها أو ترفضها؛ لا يُصدَّر أو يُنشر شيء بدون اعتمادك.',
-  },
-  '/app/billing': {
-    title: 'الرصيد والخطة',
-    desc: 'راجع خطتك الحالية ورصيد النقاط وسجل الاستخدام. الترقية متاحة بالتواصل المباشر في هذه المرحلة.',
-  },
-  '/app/settings': {
-    title: 'الإعدادات',
-    desc: 'إدارة الاسم وكلمة المرور واللغة وحذف الحساب.',
-  },
-};
-
-function AppWorkspace() {
-  const { pathname } = useLocation();
-  const normalized = pathname.endsWith('/') && pathname.length > 1 ? pathname.slice(0, -1) : pathname;
-  const section = APP_SECTIONS[normalized] ?? APP_SECTIONS['/app'];
-
-  return (
-    <Shell variant="app" title={section.title}>
-      <section className="panel-card workspace-stub">
-        <div className="workspace-stub-head">
-          <h1>{section.title}</h1>
-          <span className="status-pill status-sand">وضع المعاينة المحلي</span>
-        </div>
-        <p>{section.desc}</p>
-        <div className="workspace-stub-note">
-          <span className="status-pill status-warning">لسه ما اتقاسش</span>
-          <span>
-            هذه الشاشة داخل هيكل التطبيق المحمي. البيانات الفعلية ستظهر هنا فور ربط مزوّد البيانات.
-          </span>
-        </div>
-      </section>
-    </Shell>
-  );
-}
+import Tools from './pages/Tools';
 
 export default function App() {
   return (
@@ -70,9 +21,19 @@ export default function App() {
       <Route path="/" element={<Landing />} />
       <Route path="/pricing" element={<Pricing />} />
       <Route path="/audit" element={<Audit />} />
+      <Route path="/tools" element={<Tools />} />
       <Route path="/login" element={<Auth mode="login" />} />
       <Route path="/signup" element={<Auth mode="signup" />} />
       <Route path="/forgot" element={<Auth mode="forgot" />} />
+
+      <Route
+        path="/app"
+        element={
+          <Protected>
+            <Overview />
+          </Protected>
+        }
+      />
       <Route
         path="/app/sites"
         element={
@@ -82,10 +43,35 @@ export default function App() {
         }
       />
       <Route
+        path="/app/sites/:id"
+        element={
+          <Protected>
+            <SiteDetail />
+          </Protected>
+        }
+      />
+      <Route path="/app/plan" element={<Navigate to="/app/plans" replace />} />
+      <Route
         path="/app/plans"
         element={
           <Protected>
             <Plans />
+          </Protected>
+        }
+      />
+      <Route
+        path="/app/drafts"
+        element={
+          <Protected>
+            <DraftsHub mode="drafts" />
+          </Protected>
+        }
+      />
+      <Route
+        path="/app/approvals"
+        element={
+          <Protected>
+            <DraftsHub mode="approvals" />
           </Protected>
         }
       />
@@ -98,12 +84,24 @@ export default function App() {
         }
       />
       <Route
-        path="/app/*"
+        path="/app/billing"
         element={
           <Protected>
-            <AppWorkspace />
+            <Billing />
           </Protected>
         }
+      />
+      <Route
+        path="/app/settings"
+        element={
+          <Protected>
+            <Settings />
+          </Protected>
+        }
+      />
+      <Route
+        path="/app/*"
+        element={<Navigate to="/app" replace />}
       />
       <Route
         path="/admin/*"

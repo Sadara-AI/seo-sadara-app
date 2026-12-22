@@ -318,6 +318,12 @@ export default function Landing() {
           </Link>
 
           <nav className="landing-header-actions" aria-label="إجراءات الحساب">
+            <Link to="/audit" className="btn btn-ghost btn-sm">
+              فحص مجاني
+            </Link>
+            <Link to="/tools" className="btn btn-ghost btn-sm">
+              أدوات GEO
+            </Link>
             <Link to="/login" className="btn btn-ghost btn-sm">
               تسجيل الدخول
             </Link>
