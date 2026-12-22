@@ -3,18 +3,22 @@ import { Link } from 'react-router-dom';
 import { BrandMark } from '../components/Shell';
 import {
   downloadTextFile,
+  extractUnfilledPlaceholders,
   generateFaqSchemaJsonLd,
   generateLlmsTxt,
   generateMetaTags,
   generateRobotsTxt,
-} from '../lib/geo-generators';
-import { extractUnfilledPlaceholders } from '../lib/plan-engine';
+  generateSitemapXml,
+  validateLlmsTxt,
+} from '../lib/seo-engine';
 import type { DraftFaqItem } from '../lib/types';
 
-type ToolId = 'llms' | 'faq' | 'meta' | 'robots' | 'checker';
+type ToolId = 'llms' | 'llms-check' | 'sitemap' | 'faq' | 'meta' | 'robots' | 'checker';
 
 const TOOL_TABS: Array<{ id: ToolId; label: string; desc: string }> = [
   { id: 'llms', label: 'مولّد llms.txt', desc: 'ملف جاهز لتعريف موقعك لمحركات الإجابة بالذكاء الاصطناعي' },
+  { id: 'llms-check', label: 'فاحص llms.txt', desc: 'فحص 9 معايير بدرجة 0–100 مستوحى من أدوات GEO مفتوحة المصدر' },
+  { id: 'sitemap', label: 'مولّد sitemap.xml', desc: 'خريطة موقع XML جاهزة للرفع وإرسالها لمحركات البحث' },
   { id: 'faq', label: 'مولّد FAQ Schema', desc: 'كود JSON-LD للأسئلة الشائعة جاهز للصق' },
   { id: 'meta', label: 'معاينة جوجل و Meta', desc: 'شوف شكل صفحتك في نتائج البحث العربية مع عداد حروف' },
   { id: 'robots', label: 'مولّد robots.txt', desc: 'تحكم واضح في زواحف البحث والذكاء الاصطناعي' },
@@ -79,6 +83,24 @@ export default function Tools() {
       contactEmail: llmsEmail,
     });
   }, [llmsName, llmsUrl, llmsDesc, llmsAudience, llmsPages, llmsEmail]);
+
+  // llms.txt validator & sitemap state
+  const [llmsToValidate, setLlmsToValidate] = useState(
+    '# صدارة SEO\n\n> أداة عربية لتحليل المواقع وبناء خطط صفحات بنية شراء ومسودات بموافقة المستخدم.\n\n## الصفحات الأساسية\n- [الرئيسية](https://seo-sadara.pages.dev/)\n- [الأسعار](https://seo-sadara.pages.dev/pricing)\n\n## سياسة الدقة\n- اعتمد على البيانات المنشورة في الصفحات الرسمية فقط.\n',
+  );
+  const [sitemapSiteUrl, setSitemapSiteUrl] = useState('https://seo-sadara.pages.dev');
+  const [sitemapPaths, setSitemapPaths] = useState('/, 1.0\n/audit, 0.9\n/tools, 0.9\n/pricing, 0.8');
+
+  const llmsValidation = useMemo(() => validateLlmsTxt(llmsToValidate), [llmsToValidate]);
+
+  const sitemapOutput = useMemo(() => {
+    const parsed = sitemapPaths
+      .split('\n')
+      .map((line) => line.split(',').map((s) => s.trim()))
+      .filter((parts) => parts[0])
+      .map(([path, priority]) => ({ path, priority: priority || '0.7' }));
+    return generateSitemapXml(sitemapSiteUrl, parsed);
+  }, [sitemapSiteUrl, sitemapPaths]);
 
   const faqOutput = useMemo(() => generateFaqSchemaJsonLd(faqItems), [faqItems]);
 
@@ -213,6 +235,94 @@ export default function Tools() {
                 </div>
               </div>
               <pre className="s10-code-box" dir="ltr">{llmsOutput}</pre>
+            </div>
+          </section>
+        ) : null}
+
+        {active === 'llms-check' ? (
+          <section className="panel-card s10-overview-grid">
+            <div className="s10-stack">
+              <h2>الصق محتوى ملف llms.txt</h2>
+              <p className="gx-muted">
+                ملف <strong>llms.txt</strong> مقترح اختياري منخفض التكلفة لتسهيل قراءة الموقع من وكلاء الذكاء الاصطناعي، وليس عامل ترتيب مضموناً في جوجل.
+              </p>
+              <textarea
+                className="s10-textarea"
+                rows={12}
+                value={llmsToValidate}
+                onChange={(e) => setLlmsToValidate(e.target.value)}
+                dir="ltr"
+              />
+            </div>
+            <div className="s10-stack">
+              <div className="panel-card-head">
+                <h2>نتيجة الفحص (9 معايير)</h2>
+                <span
+                  className={
+                    llmsValidation.band === 'strong'
+                      ? 'status-pill status-success'
+                      : llmsValidation.band === 'good'
+                        ? 'status-pill status-warning'
+                        : 'status-pill status-error'
+                  }
+                  dir="ltr"
+                >
+                  {llmsValidation.score}/100
+                </span>
+              </div>
+              <ul className="s10-check-list">
+                {llmsValidation.checks.map((check) => (
+                  <li key={check.id} className="s10-check-item">
+                    <div>
+                      <strong>{check.label}</strong>
+                      <p>{check.detail}</p>
+                    </div>
+                    <span className={check.passed ? 'status-pill status-success' : 'status-pill status-warning'}>
+                      {check.passed ? 'سليم' : 'ناقص'}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </section>
+        ) : null}
+
+        {active === 'sitemap' ? (
+          <section className="panel-card s10-overview-grid">
+            <div className="s10-stack">
+              <h2>بيانات خريطة الموقع</h2>
+              <label className="gx-field">
+                <span>رابط الموقع الأساسي</span>
+                <input value={sitemapSiteUrl} onChange={(e) => setSitemapSiteUrl(e.target.value)} dir="ltr" />
+              </label>
+              <label className="gx-field">
+                <span>المسارات (مسار، أولوية في كل سطر)</span>
+                <textarea
+                  className="s10-textarea"
+                  rows={8}
+                  value={sitemapPaths}
+                  onChange={(e) => setSitemapPaths(e.target.value)}
+                  dir="ltr"
+                />
+              </label>
+            </div>
+            <div className="s10-stack">
+              <div className="panel-card-head">
+                <h2>الناتج: sitemap.xml</h2>
+                <div className="gx-actions">
+                  <button type="button" className="btn btn-ghost btn-sm" onClick={() => void copy(sitemapOutput, 'sitemap.xml')}>
+                    نسخ
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={() => downloadTextFile('sitemap.xml', sitemapOutput, 'application/xml;charset=utf-8')}
+                  >
+                    تحميل
+                  </button>
+                </div>
+              </div>
+              <pre className="s10-code-box" dir="ltr">{sitemapOutput}</pre>
             </div>
           </section>
         ) : null}

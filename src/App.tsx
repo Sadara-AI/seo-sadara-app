@@ -3,6 +3,7 @@ import { Protected } from './components/Shell';
 import Admin from './pages/Admin';
 import Audit from './pages/Audit';
 import Auth from './pages/Auth';
+import Autopilot from './pages/Autopilot';
 import Billing from './pages/Billing';
 import DraftsHub from './pages/DraftsHub';
 import Growth from './pages/Growth';
@@ -31,6 +32,14 @@ export default function App() {
         element={
           <Protected>
             <Overview />
+          </Protected>
+        }
+      />
+      <Route
+        path="/app/autopilot"
+        element={
+          <Protected>
+            <Autopilot />
           </Protected>
         }
       />

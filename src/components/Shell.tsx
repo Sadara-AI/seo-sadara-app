@@ -263,8 +263,17 @@ function IconTools() {
   );
 }
 
+function IconBolt() {
+  return (
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M13 2L4 14H12L11 22L20 10H12L13 2Z" />
+    </svg>
+  );
+}
+
 export const APP_NAV_ITEMS: ShellNavItem[] = [
   { to: '/app', label: 'نظرة عامة', end: true, icon: <IconHome /> },
+  { to: '/app/autopilot', label: 'الطيار الآلي', icon: <IconBolt /> },
   { to: '/app/sites', label: 'المواقع', icon: <IconGlobe /> },
   { to: '/app/plans', label: 'الخطة', icon: <IconPlan /> },
   { to: '/app/drafts', label: 'المسودات', icon: <IconDrafts /> },

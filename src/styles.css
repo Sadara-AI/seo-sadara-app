@@ -4819,3 +4819,62 @@ textarea {
   .s10-md-preview { padding: 14px; }
   .s10-modal { padding: 18px; }
 }
+
+/* Autopilot journey & intelligence suite */
+.s10-journey-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(270px, 1fr));
+  gap: 14px;
+}
+
+.s10-journey-card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--paper);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.s10-journey-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.s10-stage-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13.5px;
+  color: var(--ink);
+}
+
+.s10-progress-track {
+  height: 8px;
+  background: var(--line);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.s10-progress-fill {
+  display: block;
+  height: 100%;
+  background: var(--clay);
+  border-radius: 999px;
+}
+
+.s10-inline-code {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 4px 10px;
+  background: var(--paper-2);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  color: var(--pine);
+  overflow-wrap: anywhere;
+}

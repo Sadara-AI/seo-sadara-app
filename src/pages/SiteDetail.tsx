@@ -3,13 +3,20 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import Shell from '../components/Shell';
 import ScoreRing from '../components/ScoreRing';
 import DraftEditorCard from '../components/DraftWorkspace';
-import { buildDraftContent, buildPageBlueprints } from '../lib/plan-engine';
 import {
+  buildDraftContent,
+  buildInternalLinkGraph,
+  buildPageBlueprints,
+  buildUtf8Csv,
+  detectCannibalization,
   downloadTextFile,
   generateLlmsTxt,
   generateOrganizationJsonLd,
   generateRobotsTxt,
-} from '../lib/geo-generators';
+  generateSitemapXml,
+  reviewDraftSameness,
+  validateLlmsTxt,
+} from '../lib/seo-engine';
 import {
   data,
   type Analysis,
@@ -19,13 +26,14 @@ import {
   type Site,
 } from '../lib/provider';
 
-type TabKey = 'analysis' | 'plan' | 'drafts' | 'approvals' | 'geo' | 'settings';
+type TabKey = 'analysis' | 'plan' | 'drafts' | 'approvals' | 'intelligence' | 'geo' | 'settings';
 
 const TAB_ITEMS: Array<{ key: TabKey; label: string }> = [
   { key: 'analysis', label: 'تحليل الموقع' },
   { key: 'plan', label: 'الخطة' },
   { key: 'drafts', label: 'المسودات' },
   { key: 'approvals', label: 'الموافقات' },
+  { key: 'intelligence', label: 'ذكاء الروابط والتداخل' },
   { key: 'geo', label: 'أدوات GEO' },
   { key: 'settings', label: 'النشاط والإعدادات' },
 ];
@@ -183,6 +191,28 @@ export default function SiteDetail() {
       description: site.description,
     });
   }, [site]);
+
+  const llmsValidation = useMemo(() => validateLlmsTxt(llmsTxt), [llmsTxt]);
+
+  const sitemapXml = useMemo(() => {
+    if (!site) return '';
+    const urls = [
+      { path: '/', priority: '1.0' },
+      { path: '/pricing', priority: '0.9' },
+      ...drafts
+        .filter((d) => d.status === 'approved' || d.status === 'exported')
+        .map((d) => ({
+          path: `/${d.slug}`,
+          lastmod: d.updatedAt.slice(0, 10),
+          priority: '0.8',
+        })),
+    ];
+    return generateSitemapXml(site.url, urls);
+  }, [site, drafts]);
+
+  const linkReport = useMemo(() => buildInternalLinkGraph(pages, drafts), [pages, drafts]);
+  const cannibalization = useMemo(() => detectCannibalization(pages, drafts), [pages, drafts]);
+  const samenessWarnings = useMemo(() => reviewDraftSameness(drafts), [drafts]);
 
   const activity = useMemo(() => {
     const rows: Array<{ id: string; text: string; at: string }> = [];
@@ -713,15 +743,192 @@ export default function SiteDetail() {
               </div>
             ) : null}
 
+            {activeTab === 'intelligence' ? (
+              <div className="s10-stack">
+                <section className="s10-kpi-grid" aria-label="ملخص ذكاء المحتوى والروابط">
+                  <article className="s10-kpi-card">
+                    <span className="kpi-label">الصفحات المحورية (Pillars)</span>
+                    <strong className="s10-kpi-num">{linkReport.pillarCount}</strong>
+                    <span className="gx-muted">من خطة الموقع والمسودات</span>
+                  </article>
+                  <article className="s10-kpi-card">
+                    <span className="kpi-label">صفحات يتيمة (بدون روابط داخلة)</span>
+                    <strong className="s10-kpi-num s10-kpi-clay">{linkReport.orphanCount}</strong>
+                    <span className="gx-muted">تحتاج ربطاً من صفحات ذات صلة</span>
+                  </article>
+                  <article className="s10-kpi-card">
+                    <span className="kpi-label">مرشّحات تداخل الكلمات</span>
+                    <strong className="s10-kpi-num">{cannibalization.length}</strong>
+                    <span className="gx-muted">مرشّحات للمراجعة وليست حكماً نهائياً</span>
+                  </article>
+                  <article className="s10-kpi-card">
+                    <span className="kpi-label">تنبيهات تشابه المسودات</span>
+                    <strong className="s10-kpi-num">{samenessWarnings.length}</strong>
+                    <span className="gx-muted">مراجعة منع التكرار (Sameness)</span>
+                  </article>
+                </section>
+
+                <section className="panel-card">
+                  <div className="panel-card-head">
+                    <div>
+                      <h2>مصفوفة الروابط الداخلية المقترحة ({linkReport.suggestions.length})</h2>
+                      <p className="gx-muted">تربط الصفحات الفرعية (Clusters) بالصفحات المحورية (Pillars) بصيغة Markdown جاهزة للصق.</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={linkReport.suggestions.length === 0}
+                      onClick={() => {
+                        const csv = buildUtf8Csv(
+                          ['من الصفحة', 'إلى الصفحة', 'نص الرابط', 'كود Markdown', 'درجة الترابط', 'السبب'],
+                          linkReport.suggestions.map((s) => [
+                            s.fromTitle,
+                            s.toTitle,
+                            s.anchorText,
+                            s.markdownSnippet,
+                            s.score,
+                            s.reason,
+                          ]),
+                        );
+                        downloadTextFile(`${site.domain}-internal-links.csv`, csv, 'text/csv;charset=utf-8');
+                        setNotice('تم تنزيل مصفوفة الروابط الداخلية بصيغة CSV.');
+                      }}
+                    >
+                      تصدير CSV
+                    </button>
+                  </div>
+                  {linkReport.suggestions.length === 0 ? (
+                    <p className="gx-muted">ولّد خطة صفحات أو مسودتين على الأقل ليبدأ بناء شبكة الروابط الداخلية تلقائياً.</p>
+                  ) : (
+                    <div className="gx-card-list">
+                      {linkReport.suggestions.slice(0, 12).map((sug) => (
+                        <article key={sug.id} className="gx-row-card">
+                          <div className="gx-row-main">
+                            <div className="gx-row-tags">
+                              <span className="status-pill status-sand">ترابط {sug.score}%</span>
+                              <span className="gx-muted">من: {sug.fromTitle}</span>
+                            </div>
+                            <h3>إلى: {sug.toTitle}</h3>
+                            <p>{sug.reason}</p>
+                            <code className="s10-inline-code" dir="rtl">{sug.markdownSnippet}</code>
+                          </div>
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-sm"
+                            onClick={() => void copyText(sug.markdownSnippet, 'رابط Markdown')}
+                          >
+                            نسخ الرابط
+                          </button>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                <section className="panel-card">
+                  <div className="panel-card-head">
+                    <div>
+                      <h2>كاشف تداخل الكلمات المفتاحية (Cannibalization)</h2>
+                      <p className="gx-muted">تحليل Jaccard بعد استبعاد الكلمات الشائعة — يُعرض كمرشّحات للمراجعة وليست حكماً نهائياً.</p>
+                    </div>
+                    <button
+                      type="button"
+                      className="btn btn-ghost btn-sm"
+                      disabled={cannibalization.length === 0}
+                      onClick={() => {
+                        const csv = buildUtf8Csv(
+                          ['الصفحة أ', 'الصفحة ب', 'التشابه %', 'الكلمات المشتركة', 'التوصية'],
+                          cannibalization.map((c) => [
+                            c.itemA.title,
+                            c.itemB.title,
+                            c.similarityPercent,
+                            c.overlapTerms.join(' | '),
+                            c.recommendation,
+                          ]),
+                        );
+                        downloadTextFile(`${site.domain}-cannibalization.csv`, csv, 'text/csv;charset=utf-8');
+                        setNotice('تم تنزيل تقرير تداخل الكلمات بصيغة CSV.');
+                      }}
+                    >
+                      تصدير CSV
+                    </button>
+                  </div>
+                  {cannibalization.length === 0 ? (
+                    <p className="gx-alert gx-alert-success">مفيش تداخل كلمات قوي مكتشف بين صفحات الخطة والمسودات الحالية.</p>
+                  ) : (
+                    <div className="gx-card-list">
+                      {cannibalization.map((cand) => (
+                        <article key={cand.id} className="gx-row-card">
+                          <div className="gx-row-main">
+                            <div className="gx-row-tags">
+                              <span className={cand.severity === 'high' ? 'status-pill status-error' : 'status-pill status-warning'}>
+                                تشابه {cand.similarityPercent}%
+                              </span>
+                              <span className="status-pill status-sand">
+                                كلمات مشتركة: {cand.overlapTerms.join('، ')}
+                              </span>
+                            </div>
+                            <h3>{cand.itemA.title} ↔ {cand.itemB.title}</h3>
+                            <p>{cand.recommendation}</p>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </section>
+
+                <section className="panel-card">
+                  <h2>مراجع التشابه بين المسودات (Sameness Reviewer)</h2>
+                  <p className="gx-muted">مستوحى من DispatchSEO حتى لا تبدو المسودة رقم 10 كنسخة مكررة من المسودة رقم 2.</p>
+                  {samenessWarnings.length === 0 ? (
+                    <p className="gx-muted">لا توجد تحذيرات تشابه مرتفع بين مسودات هذا الموقع.</p>
+                  ) : (
+                    <div className="gx-card-list">
+                      {samenessWarnings.map((warn) => (
+                        <article key={warn.id} className="gx-row-card">
+                          <div className="gx-row-main">
+                            <div className="gx-row-tags">
+                              <span className="status-pill status-warning">تشابه نصي {warn.similarityPercent}%</span>
+                            </div>
+                            <h3>{warn.draftATitle} ↔ {warn.draftBTitle}</h3>
+                            <p>{warn.advice}</p>
+                          </div>
+                        </article>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+            ) : null}
+
             {activeTab === 'geo' ? (
               <div className="s10-stack">
+                <div className="s10-honesty-strip" role="note">
+                  <span className="status-pill status-sand">ملاحظة صدق</span>
+                  <p>
+                    ملف <strong>llms.txt</strong> مقترح اختياري منخفض التكلفة لتسهيل قراءة موقعك من وكلاء الذكاء الاصطناعي، وليس عامل ترتيب مضموناً في جوجل.
+                  </p>
+                </div>
+
                 <section className="panel-card">
                   <div className="panel-card-head">
                     <div>
                       <h2>ملف llms.txt الجاهز للموقع</h2>
-                      <p className="gx-muted">ارفعه على المسار <span dir="ltr">/llms.txt</span> لتسهيل فهم المنتج لمحركات الإجابة.</p>
+                      <p className="gx-muted">درجة الفحص من 9 معايير: <strong>{llmsValidation.score}/100</strong>. ارفعه على المسار <span dir="ltr">/llms.txt</span>.</p>
                     </div>
                     <div className="gx-actions">
+                      <span
+                        className={
+                          llmsValidation.band === 'strong'
+                            ? 'status-pill status-success'
+                            : llmsValidation.band === 'good'
+                              ? 'status-pill status-warning'
+                              : 'status-pill status-error'
+                        }
+                        dir="ltr"
+                      >
+                        {llmsValidation.score}/100
+                      </span>
                       <button type="button" className="btn btn-ghost btn-sm" onClick={() => void copyText(llmsTxt, 'llms.txt')}>
                         نسخ
                       </button>
@@ -735,6 +942,28 @@ export default function SiteDetail() {
                     </div>
                   </div>
                   <pre className="s10-code-box" dir="ltr">{llmsTxt}</pre>
+                </section>
+
+                <section className="panel-card">
+                  <div className="panel-card-head">
+                    <div>
+                      <h2>خريطة الموقع sitemap.xml</h2>
+                      <p className="gx-muted">تتضمن الصفحة الرئيسية والأسعار وكل المسودات المعتمدة تلقائياً.</p>
+                    </div>
+                    <div className="gx-actions">
+                      <button type="button" className="btn btn-ghost btn-sm" onClick={() => void copyText(sitemapXml, 'sitemap.xml')}>
+                        نسخ
+                      </button>
+                      <button
+                        type="button"
+                        className="btn btn-primary btn-sm"
+                        onClick={() => downloadTextFile('sitemap.xml', sitemapXml, 'application/xml;charset=utf-8')}
+                      >
+                        تحميل sitemap.xml
+                      </button>
+                    </div>
+                  </div>
+                  <pre className="s10-code-box" dir="ltr">{sitemapXml}</pre>
                 </section>
 
                 <section className="panel-card">

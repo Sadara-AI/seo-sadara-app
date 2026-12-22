@@ -182,3 +182,35 @@ export function downloadTextFile(filename: string, content: string, mime = 'text
   anchor.remove();
   URL.revokeObjectURL(url);
 }
+
+export function generateSitemapXml(
+  siteUrl: string,
+  paths: Array<{ path: string; lastmod?: string; priority?: string }>,
+): string {
+  const base = normalizeBaseUrl(siteUrl);
+  const esc = (s: string) =>
+    s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const today = new Date().toISOString().slice(0, 10);
+  const entries = paths
+    .filter((item) => item.path.trim())
+    .map((item) => {
+      const loc = item.path.startsWith('http')
+        ? item.path.trim()
+        : `${base}${item.path.startsWith('/') ? '' : '/'}${item.path.trim()}`;
+      return [
+        '  <url>',
+        `    <loc>${esc(loc)}</loc>`,
+        `    <lastmod>${esc(item.lastmod || today)}</lastmod>`,
+        `    <priority>${esc(item.priority || '0.7')}</priority>`,
+        '  </url>',
+      ].join('\n');
+    });
+
+  return [
+    '<?xml version="1.0" encoding="UTF-8"?>',
+    '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
+    ...entries,
+    '</urlset>',
+    '',
+  ].join('\n');
+}
