@@ -166,8 +166,8 @@ export default function Pricing() {
                 الذكاء الاصطناعي يفضلوا «لسه ما اتقاسش» في كل الخطط لحد ربط مصدر قياس حقيقي.
               </p>
             </div>
-            <div className="table-scroll">
-              <table className="data-table">
+            <div className="table-scroll pricing-compare-wrap">
+              <table className="data-table pricing-compare-table">
                 <thead>
                   <tr>
                     <th scope="col">الميزة</th>
@@ -180,9 +180,9 @@ export default function Pricing() {
                   {COMPARISON.map((row) => (
                     <tr key={row.label}>
                       <th scope="row">{row.label}</th>
-                      <td>{row.starter}</td>
-                      <td>{row.pro}</td>
-                      <td>{row.business}</td>
+                      <td data-label="البداية">{row.starter}</td>
+                      <td data-label="النمو">{row.pro}</td>
+                      <td data-label="الأعمال">{row.business}</td>
                     </tr>
                   ))}
                 </tbody>
